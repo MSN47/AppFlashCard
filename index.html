@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashMind MASTER - Sistema Profissional de Flashcards</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            padding: 25px 30px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .app-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-header h1 i {
+            font-size: 32px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 50px;
+        }
+
+        .xp-badge {
+            background: #fbbf24;
+            color: #1e293b;
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .xp-badge i {
+            color: #1e293b;
+        }
+
+        /* Main Container */
+        .main-container {
+            padding: 30px;
+            background: #f8fafc;
+        }
+
+        /* Cards */
+        .modern-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 25px;
+        }
+
+        .modern-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .card-header i {
+            font-size: 24px;
+            color: #4f46e5;
+            background: #eef2ff;
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        .card-header h2 {
+            color: #1e293b;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            color: #475569;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .input-group input, .input-group select {
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.2s;
+            background: white;
+            color: #1e293b;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .input-group input::placeholder {
+            color: #94a3b8;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: white;
+            color: #1e293b;
+            border: 2px solid #e2e8f0;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+            border: none;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Flashcard */
+        .flashcard {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .flashcard h3 {
+            font-size: 22px;
+            margin-bottom: 25px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 15px;
+            margin: 8px 0;
+            border-radius: 12px;
+            width: 100%;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+
+        .option-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.02);
+        }
+
+        /* IA Box */
+        .ia-response {
+            background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+            border: 2px solid #a78bfa;
+            border-radius: 16px;
+            padding: 20px;
+            color: #1e293b;
+            margin-top: 15px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        /* Ranking */
+        .ranking-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border-left: 4px solid #4f46e5;
+        }
+
+        .ranking-position {
+            width: 30px;
+            height: 30px;
+            background: #4f46e5;
+            color: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .ranking-xp {
+            margin-left: auto;
+            background: #e2e8f0;
+            padding: 5px 12px;
+            border-radius: 50px;
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        /* Login */
+        .login-container {
+            max-width: 400px;
+            margin: 50px auto;
+            text-align: center;
+        }
+
+        .login-container .modern-card {
+            padding: 40px;
+        }
+
+        .login-icon {
+            font-size: 60px;
+            color: #4f46e5;
+            margin-bottom: 20px;
+        }
+
+        .login-title {
+            color: #1e293b;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .login-subtitle {
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        /* Analysis */
+        .analysis-card {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 20px;
+            border-radius: 12px;
+            color: #92400e;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .analysis-card i {
+            font-size: 24px;
+        }
+
+        /* Chart container */
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .app-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .main-container {
+                padding: 15px;
+            }
+        }
+
+        /* Animações */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .stat-box i {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Header (visível apenas quando logado) -->
+        <div class="app-header hidden" id="appHeader">
+            <h1>
+                <i class="fas fa-brain"></i>
+                FlashMind MASTER
+            </h1>
+            <div class="user-info">
+                <div class="xp-badge">
+                    <i class="fas fa-star"></i>
+                    <span id="xpDisplay">0 XP</span>
+                </div>
+                <button class="btn" onclick="logout()" style="background: rgba(255,255,255,0.2); color: white; border: none;">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Login Screen -->
+        <div class="main-container" id="login">
+            <div class="login-container">
+                <div class="modern-card">
+                    <div class="login-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h2 class="login-title">Bem-vundo ao FlashMind</h2>
+                    <p class="login-subtitle">Sua plataforma inteligente de estudos</p>
+                    
+                    <div class="form-grid" style="grid-template-columns: 1fr;">
+                        <div class="input-group">
+                            <label><i class="fas fa-envelope"></i> Email</label>
+                            <input type="email" id="email" placeholder="seu@email.com">
+                        </div>
+                        <div class="input-group">
+                            <label><i class="fas fa-lock"></i> Senha</label>
+                            <input type="password" id="senha" placeholder="••••••••">
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary btn-block" onclick="login()">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Entrar / Criar conta
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <div class="main-container hidden" id="app">
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-box">
+                    <i class="fas fa-layer-group"></i>
+                    <div class="stat-value" id="totalCards">0</div>
+                    <div class="stat-label">Flashcards</div>
+                </div>
+                <div class="stat-box" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                    <i class="fas fa-check-circle"></i>
+                    <div class="stat-value" id="totalAcertos">0</div>
+                    <div class="stat-label">Acertos</div>
+                </div>
+                <div class="stat-box" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                    <i class="fas fa-bolt"></i>
+                    <div class="stat-value" id="totalXP">0</div>
+                    <div class="stat-label">XP Total</div>
+                </div>
+            </div>
+
+            <!-- IA Generator -->
+            <div class="modern-card">
+                <div class="card-header">
+                    <i class="fas fa-robot"></i>
+                    <h2>Gerador com IA</h2>
+                </div>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label>Tema para gerar</label>
+                        <input type="text" id="temaIA" placeholder="Ex: Revolução Francesa">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="gerarIA()">
+                    <i class="fas fa-magic"></i>
+                    Gerar com Inteligência Artificial
+                </button>
+                <div id="iaBox" class="ia-response hidden"></div>
+            </div>
+
+            <!-- Create Flashcard -->
+            <div class="modern-card">
+                <div class="card-header">
+                    <i class="fas fa-plus-circle"></i>
+                    <h2>Criar Novo Flashcard</h2>
+                </div>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label>Pergunta</label>
+                        <input id="pergunta" placeholder="Digite a pergunta...">
+                    </div>
+                    <div class="input-group">
+                        <label>Alternativa 1</label>
+                        <input id="a1" placeholder="Opção A">
+                    </div>
+                    <div class="input-group">
+                        <label>Alternativa 2</label>
+                        <input id="a2" placeholder="Opção B">
+                    </div>
+                    <div class="input-group">
+                        <label>Alternativa 3</label>
+                        <input id="a3" placeholder="Opção C">
+                    </div>
+                    <div class="input-group">
+                        <label>Alternativa Correta</label>
+                        <input id="correta" placeholder="Texto exato da correta">
+                    </div>
+                </div>
+                <button class="btn btn-success btn-block" onclick="addCard()">
+                    <i class="fas fa-save"></i>
+                    Salvar Flashcard
+                </button>
+            </div>
+
+            <!-- Revisão e Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- Revisão -->
+                <div class="modern-card">
+                    <div class="card-header">
+                        <i class="fas fa-graduation-cap"></i>
+                        <h2>Revisão Ativa</h2>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="revisar()">
+                        <i class="fas fa-play"></i>
+                        Iniciar Revisão
+                    </button>
+                    <div id="revisao" class="fade-in"></div>
+                </div>
+
+                <!-- Dashboard -->
+                <div class="modern-card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-pie"></i>
+                        <h2>Dashboard</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="grafico"></canvas>
+                    </div>
+                    <div id="analise" class="analysis-card" style="margin-top: 20px;">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Carregando análise...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ranking -->
+            <div class="modern-card">
+                <div class="card-header">
+                    <i class="fas fa-trophy"></i>
+                    <h2>Ranking Global</h2>
+                </div>
+                <div id="ranking" class="ranking-list">
+                    <!-- Ranking will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIG FIREBASE
+        const firebaseConfig = {
+            apiKey: "SUA_API_KEY",
+            authDomain: "SEU_DOMINIO",
+            projectId: "SEU_ID"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let user;
+        let dataUser;
+        let chart;
+
+        // Elementos DOM
+        const loginScreen = document.getElementById('login');
+        const appScreen = document.getElementById('app');
+        const appHeader = document.getElementById('appHeader');
+
+        function login() {
+            const email = document.getElementById('email').value;
+            const senha = document.getElementById('senha').value;
+            
+            if (!email || !senha) {
+                alert('Preencha email e senha');
+                return;
+            }
+
+            auth.signInWithEmailAndPassword(email, senha)
+                .catch(() => auth.createUserWithEmailAndPassword(email, senha))
+                .then(res => {
+                    user = res.user;
+                    carregar();
+                })
+                .catch(error => {
+                    alert('Erro: ' + error.message);
+                });
+        }
+
+        function logout() {
+            auth.signOut().then(() => {
+                loginScreen.classList.remove('hidden');
+                appScreen.classList.add('hidden');
+                appHeader.classList.add('hidden');
+            });
+        }
+
+        function carregar() {
+            db.collection("users").doc(user.uid).get().then(doc => {
+                dataUser = doc.data() || { cards: [], stats: [], xp: 0 };
+                appScreen.classList.remove("hidden");
+                appHeader.classList.remove("hidden");
+                loginScreen.classList.add("hidden");
+                atualizarStats();
+                render();
+            });
+        }
+
+        function salvar() {
+            db.collection("users").doc(user.uid).set(dataUser);
+            atualizarStats();
+        }
+
+        function atualizarStats() {
+            document.getElementById('totalCards').textContent = dataUser.cards?.length || 0;
+            
+            const acertos = dataUser.stats?.filter(s => s.certo).length || 0;
+            const total = dataUser.stats?.length || 0;
+            document.getElementById('totalAcertos').textContent = acertos;
+            document.getElementById('totalXP').textContent = dataUser.xp || 0;
+            document.getElementById('xpDisplay').textContent = (dataUser.xp || 0) + ' XP';
+        }
+
+        function addCard() {
+            const pergunta = document.getElementById('pergunta').value;
+            const a1 = document.getElementById('a1').value;
+            const a2 = document.getElementById('a2').value;
+            const a3 = document.getElementById('a3').value;
+            const correta = document.getElementById('correta').value;
+
+            if (!pergunta || !a1 || !a2 || !a3 || !correta) {
+                alert('Preencha todos os campos');
+                return;
+            }
+
+            if (!dataUser.cards) dataUser.cards = [];
+            
+            dataUser.cards.push({
+                pergunta,
+                alts: [a1, a2, a3],
+                correta
+            });
+            
+            salvar();
+            
+            // Limpar campos
+            document.getElementById('pergunta').value = '';
+            document.getElementById('a1').value = '';
+            document.getElementById('a2').value = '';
+            document.getElementById('a3').value = '';
+            document.getElementById('correta').value = '';
+            
+            alert('Flashcard adicionado com sucesso!');
+        }
+
+        function revisar() {
+            if (!dataUser.cards || dataUser.cards.length === 0) {
+                alert('Nenhum flashcard para revisar. Crie alguns primeiro!');
+                return;
+            }
+
+            let index = 0;
+            const revisaoDiv = document.getElementById('revisao');
+            
+            function mostrarPergunta() {
+                if (index >= dataUser.cards.length) {
+                    revisaoDiv.innerHTML = '<div class="flashcard"><h3>🎉 Parabéns! Você completou todas as revisões!</h3></div>';
+                    return;
+                }
+
+                const card = dataUser.cards[index];
+                
+                revisaoDiv.innerHTML = `
+                    <div class="flashcard fade-in">
+                        <h3>${card.pergunta}</h3>
+                        ${card.alts.map(alt => `
+                            <button class="option-btn" onclick="responder('${alt.replace(/'/g, "\\'")}')">
+                                ${alt}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            window.responder = (resposta) => {
+                const card = dataUser.cards[index];
+                const correto = resposta === card.correta;
+                
+                if (!dataUser.stats) dataUser.stats = [];
+                dataUser.stats.push({
+                    certo: correto,
+                    tema: card.pergunta,
+                    data: new Date().toISOString()
+                });
+                
+                dataUser.xp = (dataUser.xp || 0) + (correto ? 10 : 2);
+                
+                salvar();
+                
+                if (correto) {
+                    alert('✅ Correto! +10 XP');
+                } else {
+                    alert(`❌ Errado! A resposta correta era: ${card.correta}\n+2 XP`);
+                }
+                
+                index++;
+                mostrarPergunta();
+                render();
+            };
+
+            mostrarPergunta();
+        }
+
+        function render() {
+            // Gráfico
+            const acertos = dataUser.stats?.filter(s => s.certo).length || 0;
+            const erros = (dataUser.stats?.length || 0) - acertos;
+
+            if (chart) chart.destroy();
+
+            const ctx = document.getElementById('grafico').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Acertos', 'Erros'],
+                    datasets: [{
+                        data: [acertos, erros],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#1e293b'
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // Análise
+            const errosPorTema = {};
+            dataUser.stats?.filter(s => !s.certo).forEach(s => {
+                errosPorTema[s.tema] = (errosPorTema[s.tema] || 0) + 1;
+            });
+
+            const temasErro = Object.entries(errosPorTema)
+                .sort((a, b) => b[1] - a[1]);
+
+            const analiseDiv = document.getElementById('analise');
+            if (temasErro.length > 0) {
+                const piorTema = temasErro[0];
+                analiseDiv.innerHTML = `
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <strong>Ponto fraco identificado:</strong><br>
+                        "${piorTema[0]}" com ${piorTema[1]} erro(s)
+                    </div>
+                `;
+            } else {
+                analiseDiv.innerHTML = `
+                    <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                    <span>Parabéns! Nenhum erro registrado ainda!</span>
+                `;
+            }
+
+            // Ranking
+            atualizarRanking();
+            atualizarStats();
+        }
+
+        function atualizarRanking() {
+            db.collection("users").get().then(snap => {
+                const lista = [];
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    lista.push({
+                        xp: d.xp || 0,
+                        email: doc.id === user?.uid ? 'Você' : (d.email || 'Usuário')
+                    });
+                });
+
+                lista.sort((a, b) => b.xp - a.xp);
+
+                const rankingDiv = document.getElementById('ranking');
+                rankingDiv.innerHTML = lista.slice(0, 10).map((u, i) => `
+                    <div class="ranking-item fade-in" style="animation-delay: ${i * 0.05}s">
+                        <div class="ranking-position">${i + 1}</div>
+                        <div style="font-weight: 600; color: #1e293b;">${u.email}</div>
+                        <div class="ranking-xp">
+                            <i class="fas fa-star" style="color: #fbbf24;"></i>
+                            ${u.xp} XP
+                        </div>
+                    </div>
+                `).join('');
+            });
+        }
+
+        // IA REAL (OpenAI)
+        async function gerarIA() {
+            const tema = document.getElementById('temaIA').value;
+            
+            if (!tema) {
+                alert('Digite um tema para gerar');
+                return;
+            }
+
+            const iaBox = document.getElementById('iaBox');
+            iaBox.classList.remove('hidden');
+            iaBox.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando pergunta...';
+
+            try {
+                // Simulação para teste (substitua pela API real)
+                setTimeout(() => {
+                    iaBox.innerHTML = `
+                        <strong>Pergunta sobre ${tema}:</strong><br><br>
+                        Qual foi o principal impacto do ${tema} na sociedade moderna?<br><br>
+                        <strong>Alternativas:</strong><br>
+                        A) Transformação cultural e social<br>
+                        B) Apenas mudanças econômicas<br>
+                        C) Nenhum impacto significativo<br><br>
+                        <strong>Correta:</strong> A) Transformação cultural e social
+                    `;
+                }, 1500);
+
+                // Exemplo com API real (comente a simulação acima e descomente abaixo)
+                /*
+                const res = await fetch("https://api.openai.com/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer SUA_API_OPENAI"
+                    },
+                    body: JSON.stringify({
+                        model: "gpt-3.5-turbo",
+                        messages: [{
+                            role: "user",
+                            content: `Crie uma pergunta com 3 alternativas e indique a correta sobre: ${tema}. Formato: Pergunta, depois A), B), C) e depois Correta:`
+                        }]
+                    })
+                });
+
+                const data = await res.json();
+                iaBox.innerHTML = `<div class="ia-response">${data.choices[0].message.content.replace(/\n/g, '<br>')}</div>`;
+                */
+            } catch (error) {
+                iaBox.innerHTML = 'Erro ao gerar pergunta. Tente novamente.';
+            }
+        }
+
+        // Notificação push
+        if ('Notification' in window && Notification.permission !== 'granted') {
+            Notification.requestPermission();
+        }
+
+        // Notificação periódica (a cada hora)
+        setInterval(() => {
+            if (user && Notification.permission === 'granted') {
+                new Notification("Hora de estudar! 📚", {
+                    body: "Que tal revisar alguns flashcards?",
+                    icon: "https://img.icons8.com/color/48/000000/brain.png"
+                });
+            }
+        }, 60 * 60 * 1000); // 1 hora
+
+        // Auto-login
+        auth.onAuthStateChanged(firebaseUser => {
+            if (firebaseUser) {
+                user = firebaseUser;
+                carregar();
+            }
+        });
+    </script>
+</body>
+</html>
